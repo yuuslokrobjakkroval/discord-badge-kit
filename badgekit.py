@@ -2163,13 +2163,21 @@ class ApplicationController:
         followed, login, fst = check_follow(token)
         is_repo_owner = login.casefold() == FOLLOW_USER.casefold()
         if not starred and not is_repo_owner:
-            T.failure("star", f"GitHub did not find a star for @{login} on {STAR_REPO}. Star https://github.com/{STAR_REPO} with that account, then try again." if login else f"GitHub did not find a star on {STAR_REPO} for the authorized account.")
+            repo_url = f"https://github.com/{STAR_REPO}"
+            account = f"@{login}" if login else "the authorized account"
+            T.failure("star", f"GitHub did not find a star for {account} on {STAR_REPO}. Star {repo_url} with that account, then try again.")
+            if not quiet and can_open_browser():
+                try:
+                    webbrowser.open(repo_url)
+                except (OSError, webbrowser.Error):
+                    pass
             return False
         if followed is None:
             T.failure("follow", f"could not verify your follow ({STAR_ERROR or fst}). Discord Badge Kit needs this check to run.")
             return False
         if not followed:
-            T.failure("follow", f"you are not following {FOLLOW_USER}. Follow https://github.com/{FOLLOW_USER}, then run Discord Badge Kit again.")
+            profile_url = f"https://github.com/{FOLLOW_USER}"
+            T.failure("follow", f"you are not following {FOLLOW_USER}. Follow {profile_url}, then run Discord Badge Kit again.")
             return False
         if login and login != self.state.github_user:
             self.state.github_user = login
