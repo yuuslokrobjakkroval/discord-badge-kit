@@ -1,7 +1,5 @@
 <div align="center">
 
-<p align="center">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<img src="https://github.com/ItzMeShadow999/My-assets/blob/main/Mxx.png?raw=true" alt="BadgeMaxxer" width="240" /></p>
-
 # BadgeMaxxer
 
 **Discord badge leveling: Go Live stream time, game time and game variety.**
@@ -10,27 +8,28 @@
   <img src="https://img.shields.io/badge/python-3.9%2B-EDCB40?style=for-the-badge&logo=python&logoColor=white&labelColor=1a1a1a" alt="Python 3.9+" />
   <img src="https://img.shields.io/badge/platform-Windows%20%7C%20Linux-EDCB40?style=for-the-badge&labelColor=1a1a1a" alt="Windows | Linux" />
   <img src="https://img.shields.io/badge/dependencies-websockets%20%7C%20davey-C9A40E?style=for-the-badge&labelColor=1a1a1a" alt="websockets | davey" />
-  <a href="https://github.com/ItzMeShadow999/BadgeMaxxer/stargazers">
-    <img src="https://img.shields.io/github/stars/ItzMeShadow999/BadgeMaxxer?style=for-the-badge&logo=github&logoColor=white&color=EDCB40&labelColor=1a1a1a" alt="GitHub stars" />
+  <a href="https://github.com/yuuslokrobjakkroval/BadgeMaxxer/stargazers">
+    <img src="https://img.shields.io/github/stars/yuuslokrobjakkroval/BadgeMaxxer?style=for-the-badge&logo=github&logoColor=white&color=EDCB40&labelColor=1a1a1a" alt="GitHub stars" />
   </a>
-</p>
-
-<p align="center">
-  <img src="https://github.com/mezotv/discord-badges/raw/main/assets/game-time/eternal.svg" alt="Game Time icon" height="20" />
-  <img src="https://img.shields.io/badge/Game%20Time-Patched-EDCB40?style=flat-square&labelColor=1a1a1a" alt="Game Time" />
-  <img src="https://github.com/mezotv/discord-badges/raw/main/assets/game-variety/universalist.svg" alt="Game Variety icon" height="20" />
-  <img src="https://img.shields.io/badge/Game%20Variety-supported-EDCB40?style=flat-square&labelColor=1a1a1a" alt="Game Variety" />
-  <img src="https://github.com/mezotv/discord-badges/raw/main/assets/streaming/phenomenon.svg" alt="Streaming icon" height="20" />
-  <img src="https://img.shields.io/badge/Go%20Live%20Streaming-supported-EDCB40?style=flat-square&labelColor=1a1a1a" alt="Go Live Streaming" />
-<a href="https://discord.gg/DTEBqvv9fb">
-  <img src="https://img.shields.io/discord/1573044682051551262?label=BadgeMaxxer%20Inc.&style=flat-square&logo=discord&logoColor=white&color=EDCB40&labelColor=1a1a1a" alt="BadgeMaxxer Inc. Discord" />
-</a>
-  
 </p>
 
 </div>
 
 ---
+
+## Badge lineup
+
+| Badge | Suggested script name | Current implementation |
+|---|---|---|
+| HypeSquad | `hypesquad.py` | `HypeSquad/HypeSquad_Picker.py` |
+| Quest | `quest.py` | Planned |
+| Orb | `orb.py` | Planned |
+| Last Meadow | `last_meadow.py` | Planned |
+| Game Time | `game_time.py` | Menu option in `BadgeMaxxer.py` with limited badge progress |
+| Game Variety | `game_variety.py` | Menu option in `BadgeMaxxer.py` |
+| Streaming | `streaming.js` | `Streamer/Streamer.js` |
+| Account Age | `account_age.py` | Planned |
+| Gifting | `gifting.py` | Planned |
 
 ## Features
 
@@ -52,10 +51,12 @@
 
 ## Quick run
 
+These commands require a published release with installer assets.
+
 PowerShell:
 
 ```powershell
-irm https://github.com/ItzMeShadow999/BadgeMaxxer/releases/latest/download/install.ps1 | iex
+irm https://github.com/yuuslokrobjakkroval/BadgeMaxxer/releases/latest/download/install.ps1 | iex
 ```
 
 This downloads BadgeMaxxer, the Watcher, the streamer and the HypeSquad picker into `%USERPROFILE%\BadgeMaxxer`, installs the Python packages that are missing (packages you already have are skipped), and starts it. Your `session.json` is never overwritten.
@@ -63,7 +64,7 @@ This downloads BadgeMaxxer, the Watcher, the streamer and the HypeSquad picker i
 Linux:
 
 ```sh
-curl -fsSL https://github.com/ItzMeShadow999/BadgeMaxxer/releases/latest/download/install.sh | sh
+curl -fsSL https://github.com/yuuslokrobjakkroval/BadgeMaxxer/releases/latest/download/install.sh | sh
 ```
 
 This downloads BadgeMaxxer, the Watcher, the streamer and the HypeSquad picker into `~/BadgeMaxxer`, installs the Python packages that are missing into a virtual environment at `~/BadgeMaxxer/.venv` (packages already there are skipped), and starts it. Your `session.json` is never overwritten. On Debian and Ubuntu it first installs missing system packages (`python3-venv`, `curl`, `nodejs`, `npm`, `ffmpeg`) with `sudo apt-get`. The Watcher opens in your desktop's terminal, set `TERMINAL` to use another one.
@@ -72,11 +73,11 @@ This downloads BadgeMaxxer, the Watcher, the streamer and the HypeSquad picker i
 
 The installer pins to a release tag, downloads that release's `SHA256SUMS`, and checks every file against it before saving. A mismatch aborts the install and nothing is written.
 
-To pin an exact version, or to read the installer before running it:
+Replace `YOUR_RELEASE_TAG` with a published tag in this repository to pin an exact version or inspect the installer before running it.
 
 ```powershell
-$env:BADGEMAXXER_TAG = "v1.3.7"
-irm https://github.com/ItzMeShadow999/BadgeMaxxer/releases/download/v1.3.7/install.ps1 -OutFile install.ps1
+$env:BADGEMAXXER_TAG = "YOUR_RELEASE_TAG"
+irm https://github.com/yuuslokrobjakkroval/BadgeMaxxer/releases/download/YOUR_RELEASE_TAG/install.ps1 -OutFile install.ps1
 notepad install.ps1
 powershell -ExecutionPolicy Bypass -File .\install.ps1
 ```
@@ -84,9 +85,9 @@ powershell -ExecutionPolicy Bypass -File .\install.ps1
 On Linux:
 
 ```sh
-curl -fsSLO https://github.com/ItzMeShadow999/BadgeMaxxer/releases/download/v1.3.7/install.sh
+curl -fsSLO https://github.com/yuuslokrobjakkroval/BadgeMaxxer/releases/download/YOUR_RELEASE_TAG/install.sh
 less install.sh
-BADGEMAXXER_TAG=v1.3.7 sh install.sh
+BADGEMAXXER_TAG=YOUR_RELEASE_TAG sh install.sh
 ```
 
 ## Usage
