@@ -350,15 +350,20 @@ BADGEMAXXER_TAG=YOUR_RELEASE_TAG sh install.sh
 
 BadgeKit uses a GitHub OAuth app with device flow enabled. Name the app **BadgeKit** and upload its logo in GitHub's OAuth app settings. Copy `.env.example` to `.env` next to `badgekit.py` and set `BADGEKIT_GITHUB_CLIENT_ID` to the app's public **Client ID**. A value set in the shell takes precedence over `.env`.
 
+From the repository folder, install the Python dependencies and start BadgeKit. Activate your virtual environment first if you use one.
+
+On Windows PowerShell, run the following commands.
+
 ```powershell
-$env:BADGEKIT_GITHUB_CLIENT_ID = 'YOUR_CLIENT_ID'
-py -3 badgekit.py
+python -m pip install -r requirements.txt
+python ./badgekit.py
 ```
 
-On Linux, run:
+On Linux, run the following commands.
 
 ```bash
-BADGEKIT_GITHUB_CLIENT_ID=YOUR_CLIENT_ID python badgekit.py
+python3 -m pip install -r requirements.txt
+python3 ./badgekit.py
 ```
 
 On Linux, run it with the Python from the installer's virtual environment:

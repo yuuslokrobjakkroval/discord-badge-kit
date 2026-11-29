@@ -2128,6 +2128,16 @@ class ApplicationController:
         self.fabricator: TelemetryEventFabricator | None = None
         self.catalog: list[DetectableTitle] = []
 
+    def _retry_github_check(self, url: str, quiet: bool) -> bool:
+        if quiet:
+            return False
+        if can_open_browser():
+            try:
+                webbrowser.open(url)
+            except (OSError, webbrowser.Error):
+                pass
+        return arrow_menu("Verify GitHub access", ["Check again", "Exit"]) == 0
+
     def _star_gate(self, quiet: bool = False) -> bool:
         T = self.terminal
         if not GITHUB_CLIENT_ID:
@@ -2147,9 +2157,9 @@ class ApplicationController:
                 self.state.github_client_id = GITHUB_CLIENT_ID
                 self.state.persist()
             elif not quiet:
-                T.log("checking your star...")
-            starred, st = check_star(token)
-            if st != 401:
+                T.log("checking your GitHub follow and star...")
+            followed, login, fst = check_follow(token)
+            if fst != 401:
                 break
             self.state.github_token = ""
             self.state.persist()
@@ -2157,35 +2167,34 @@ class ApplicationController:
         else:
             T.failure("star", "GitHub rejected the login, run Discord Badge Kit again.")
             return False
-        if starred is None:
-            T.failure("star", f"could not verify your star ({STAR_ERROR or st}). Discord Badge Kit needs this check to run.")
-            return False
-        followed, login, fst = check_follow(token)
-        is_repo_owner = login.casefold() == FOLLOW_USER.casefold()
-        if not starred and not is_repo_owner:
-            repo_url = f"https://github.com/{STAR_REPO}"
-            account = f"@{login}" if login else "the authorized account"
-            T.failure("star", f"GitHub did not find a star for {account} on {STAR_REPO}. Star {repo_url} with that account, then try again.")
-            if not quiet and can_open_browser():
-                try:
-                    webbrowser.open(repo_url)
-                except (OSError, webbrowser.Error):
-                    pass
-            return False
+        while followed is False:
+            profile_url = f"https://github.com/{FOLLOW_USER}"
+            T.failure("follow", f"Follow {profile_url} using @{login}, then choose Check again.")
+            if not self._retry_github_check(profile_url, quiet):
+                return False
+            followed, login, fst = check_follow(token)
         if followed is None:
             T.failure("follow", f"could not verify your follow ({STAR_ERROR or fst}). Discord Badge Kit needs this check to run.")
             return False
-        if not followed:
-            profile_url = f"https://github.com/{FOLLOW_USER}"
-            T.failure("follow", f"you are not following {FOLLOW_USER}. Follow {profile_url}, then run Discord Badge Kit again.")
-            return False
+        is_repo_owner = login.casefold() == FOLLOW_USER.casefold()
+        if not quiet and not is_repo_owner:
+            T.success("follow", f"verified, thanks for following {FOLLOW_USER}")
+        if not is_repo_owner:
+            repo_url = f"https://github.com/{STAR_REPO}"
+            starred, st = check_star(token)
+            while starred is False:
+                T.failure("star", f"Star {repo_url} using @{login}, then choose Check again.")
+                if not self._retry_github_check(repo_url, quiet):
+                    return False
+                starred, st = check_star(token)
+            if starred is None:
+                T.failure("star", f"could not verify your star ({STAR_ERROR or st}). Discord Badge Kit needs this check to run.")
+                return False
         if login and login != self.state.github_user:
             self.state.github_user = login
             self.state.persist()
         if not quiet:
             T.success("star", "repository owner verified" if is_repo_owner else "verified, thanks for the star")
-            if not is_repo_owner:
-                T.success("follow", f"verified, thanks for following {FOLLOW_USER}")
         return True
 
     def start(self) -> None:
