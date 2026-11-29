@@ -1,9 +1,9 @@
-$Owner  = "ItzMeShadow999"
-$Repo   = "badgemaxxer"
+$Owner  = "yuuslokrobjakkroval"
+$Repo   = "discord-badge-kit"
 $Tag    = $env:BADGEMAXXER_TAG
 $Releases = "https://github.com/$Owner/$Repo/releases"
 $Dir    = Join-Path $env:USERPROFILE "BadgeMaxxer"
-$Files  = @("BadgeMaxxer.py", "lib/secret_store.py", "lib/auto_install.py", "Watcher/stream_watcher.py", "Watcher/watcher_voice.py", "Watcher/watcher_common.py", "Streamer/Streamer.js", "Streamer/package.json", "HypeSquad/HypeSquad_Picker.py")
+$Files  = @("badgekit.py", "lib/secret_store.py", "lib/auto_install.py", "watcher/stream_watcher.py", "watcher/watcher_voice.py", "watcher/watcher_common.py", "streamer/streamer.js", "streamer/package.json", "hypesquad/hypesquad_picker.py")
 $Packages = @("websockets", "davey")
 
 function Write-Step($text) { Write-Host "  $text" -ForegroundColor Yellow }
@@ -28,19 +28,19 @@ function Find-Python {
 function Resolve-Tag {
     if ($Tag) { return $Tag }
     $api = "https://api.github.com/repos/$Owner/$Repo/releases/latest"
-    $release = Invoke-RestMethod -UseBasicParsing -Uri $api -Headers @{ "User-Agent" = "BadgeMaxxer-installer" }
+    $release = Invoke-RestMethod -UseBasicParsing -Uri $api -Headers @{ "User-Agent" = "discord-badge-kit-installer" }
     return $release.tag_name
 }
 
-function Install-BadgeMaxxer {
+function Install-DiscordBadgeKit {
     [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
     $ProgressPreference = "SilentlyContinue"
 
     Write-Host ""
-    Write-Host "  BadgeMaxxer installer" -ForegroundColor Yellow
+    Write-Host "  Discord Badge Kit installer" -ForegroundColor Yellow
     Write-Host ""
 
-    $sumsTemp = Join-Path ([IO.Path]::GetTempPath()) ("BadgeMaxxer-SHA256SUMS-" + [Guid]::NewGuid().ToString("N"))
+    $sumsTemp = Join-Path ([IO.Path]::GetTempPath()) ("discord-badge-kit-SHA256SUMS-" + [Guid]::NewGuid().ToString("N"))
     $expected = @{}
     try {
         $Ref = Resolve-Tag
@@ -99,7 +99,7 @@ function Install-BadgeMaxxer {
     }
     Write-Ok "Files saved to $Dir (your session.json is never touched)"
 
-    # truststore needs Python 3.10, BadgeMaxxer runs without it
+    # truststore needs Python 3.10, Discord Badge Kit runs without it
     & $py.Exe @($py.Pre) -c "import sys; sys.exit(sys.version_info < (3, 10))" 2>&1 | Out-Null
     if ($LASTEXITCODE -eq 0) { $Packages += "truststore" }
     $Missing = @()
@@ -113,14 +113,14 @@ function Install-BadgeMaxxer {
         Write-Step "Installing missing Python packages: $($Missing -join ', ') ..."
         & $py.Exe @($py.Pre) -m pip install --quiet --disable-pip-version-check @Missing
         if ($LASTEXITCODE -ne 0) {
-            Write-Bad "pip could not install every package, BadgeMaxxer will try again when it needs them."
+            Write-Bad "pip could not install every package, Discord Badge Kit will try again when it needs them."
         }
     }
 
-    Write-Ok "Starting BadgeMaxxer"
+    Write-Ok "Starting Discord Badge Kit"
     Write-Host ""
     Set-Location $Dir
-    & $py.Exe @($py.Pre) (Join-Path $Dir "BadgeMaxxer.py")
+    & $py.Exe @($py.Pre) (Join-Path $Dir "badgekit.py")
 }
 
-Install-BadgeMaxxer
+Install-DiscordBadgeKit

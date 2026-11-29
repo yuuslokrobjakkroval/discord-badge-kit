@@ -1,7 +1,7 @@
 {
-  "name": "badgemaxxer-streamer",
+  "name": "discord-badge-kit-streamer",
   "private": true,
-  "description": "Go Live streamer started by BadgeMaxxer",
+  "description": "Go Live streamer started by Discord Badge Kit",
   "engines": {
     "node": ">=22.18"
   },

@@ -99,8 +99,8 @@ class Banner:
     TITLE = "HypeSquad Picker"
     MIN_ROWS_FULL = 16
     MIN_ROWS_BODY = 9
-    CREDIT = "- By ItzMeShadow999"
-    CREDIT_URL = "https://github.com/ItzMeShadow999"
+    CREDIT = "- By KYUU"
+    CREDIT_URL = "https://github.com/yuuslokrobjakkroval"
 
     def __init__(self) -> None:
         lines = [ln.rstrip() for ln in BANNER_ART.strip("\n").split("\n")]

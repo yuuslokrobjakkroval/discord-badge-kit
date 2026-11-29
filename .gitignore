@@ -1,16 +1,17 @@
 # secrets and local state, never commit these
+.env
 session.json
-Watcher/watcher_session.json
-Watcher/watcher_debug.log
+watcher/watcher_session.json
+watcher/watcher_debug.log
 watcher_session.json
-Watcher/watcher_support.json
+watcher/watcher_support.json
 watcher_debug.log
 data/
 bm_debug/
-Streamer/streamertoken*.json
-Streamer/streamer_stats.json*
-Streamer/node_modules/
-Streamer/package-lock.json
+streamer/streamertoken*.json
+streamer/streamer_stats.json*
+streamer/node_modules/
+streamer/package-lock.json
 
 # python
 __pycache__/

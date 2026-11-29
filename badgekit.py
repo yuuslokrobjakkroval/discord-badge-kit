@@ -42,7 +42,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "lib
 try:
     import secret_store
 except ImportError:
-    sys.exit("lib/secret_store.py is missing next to BadgeMaxxer.py. Re-run the installer to get all files.")
+    sys.exit("lib/secret_store.py is missing next to badgekit.py. Re-run the installer to get all files.")
 
 try:
     import auto_install
@@ -68,20 +68,20 @@ def _install_package(name: str) -> bool:
 
 WORKSPACE_DIR = Path(__file__).resolve().parent
 STATE_STORAGE_PATH = WORKSPACE_DIR / "session.json"
-WATCHER_DIR = WORKSPACE_DIR / "Watcher"
+WATCHER_DIR = WORKSPACE_DIR / "watcher"
 WATCHER_SCRIPT = WATCHER_DIR / "stream_watcher.py"
 WATCHER_FILES = ("stream_watcher.py", "watcher_voice.py", "watcher_common.py")
 WATCHER_PACKAGES = ("websockets", "davey")
-STREAMER_DIR = WORKSPACE_DIR / "Streamer"
-STREAMER_SCRIPT = STREAMER_DIR / "Streamer.js"
+STREAMER_DIR = WORKSPACE_DIR / "streamer"
+STREAMER_SCRIPT = STREAMER_DIR / "streamer.js"
 STREAMER_STATS = STREAMER_DIR / "streamer_stats.json"
 STREAMER_HANDOFF = STREAMER_DIR / "streamertoken_handoff.json"
 STREAMER_HANDOFF_TTL = 120.0
 STREAMER_PINS = {"@lng2004/discord.js-selfbot-v13": "3.7.2", "@dank074/discord-video-stream": "7.0.0"}
 STREAMER_PACKAGES = tuple(STREAMER_PINS)
 STREAMER_NODE_MIN = (22, 18)
-HYPESQUAD_DIR = WORKSPACE_DIR / "HypeSquad"
-HYPESQUAD_SCRIPT = HYPESQUAD_DIR / "HypeSquad_Picker.py"
+HYPESQUAD_DIR = WORKSPACE_DIR / "hypesquad"
+HYPESQUAD_SCRIPT = HYPESQUAD_DIR / "hypesquad_picker.py"
 HYPESQUAD_MENU = "HypeSquad Picker"
 HYPESQUAD_STOPS = ((144, 121, 222), (225, 113, 95), (63, 203, 179))  
 DATABASE_STORAGE_PATH = WORKSPACE_DIR / "data" / "games.json"
@@ -89,7 +89,7 @@ DATABASE_STORAGE_PATH = WORKSPACE_DIR / "data" / "games.json"
 REST_IDENTITY_URL = "https://discord.com/api/v9/users/@me?with_analytics_token=true"
 DISCORD_USERS_API = "https://discord.com/api/v9/users"
 DISCORD_INVITES_API = "https://discord.com/api/v9/invites"
-SUPPORT_INVITE_CODE = "GB5uSAKRq9"
+SUPPORT_INVITE_CODE = "rcK9zSR27Z"
 SUPPORT_INVITE_URL = f"https://discord.gg/{SUPPORT_INVITE_CODE}"
 TELEMETRY_INGEST_URL = "https://discord.com/api/v9/science"
 UPSTREAM_METRICS_URL = "https://cordapi.dolfi.es/api/v2/properties/windows"
@@ -313,17 +313,16 @@ def build_binary_signature(account_id: str, file_path: str = "", active_pid: int
 
 
 BANNER_ART = r"""
- ███████████                █████                   ██████   ██████
-▒▒███▒▒▒▒▒███              ▒▒███                   ▒▒██████ ██████
- ▒███    ▒███  ██████    ███████   ███████  ██████  ▒███▒█████▒███   ██████   █████ █████ █████ █████  ██████  ████████
- ▒██████████  ▒▒▒▒▒███  ███▒▒███  ███▒▒███ ███▒▒███ ▒███▒▒███ ▒███  ▒▒▒▒▒███ ▒▒███ ▒▒███ ▒▒███ ▒▒███  ███▒▒███▒▒███▒▒███
- ▒███▒▒▒▒▒███  ███████ ▒███ ▒███ ▒███ ▒███▒███████  ▒███ ▒▒▒  ▒███   ███████  ▒▒▒█████▒   ▒▒▒█████▒  ▒███████  ▒███ ▒▒▒
- ▒███    ▒███ ███▒▒███ ▒███ ▒███ ▒███ ▒███▒███▒▒▒   ▒███      ▒███  ███▒▒███   ███▒▒▒███   ███▒▒▒███ ▒███▒▒▒   ▒███
- ███████████ ▒▒████████▒▒████████▒▒███████▒▒██████  █████     █████▒▒████████ █████ █████ █████ █████▒▒██████  █████
-▒▒▒▒▒▒▒▒▒▒▒   ▒▒▒▒▒▒▒▒  ▒▒▒▒▒▒▒▒  ▒▒▒▒▒███ ▒▒▒▒▒▒  ▒▒▒▒▒     ▒▒▒▒▒  ▒▒▒▒▒▒▒▒ ▒▒▒▒▒ ▒▒▒▒▒ ▒▒▒▒▒ ▒▒▒▒▒  ▒▒▒▒▒▒  ▒▒▒▒▒
-                                  ███ ▒███
-                                 ▒▒██████
-                                  ▒▒▒▒▒▒
+ ████████                        ██                          ████    ████    ██
+ ████░░████                      ██░                         ████░ ████░░░    ░░     ████
+ ████░ ████░   ██████      ████████░   ████████    ██████    ████████░░░   ████    ████████
+ ████████░░░    ░░░░░██  ██ ░░░░░██░ ██ ░░░░░██░ ██ ░░░░░██  ████████░      ░██░    ░████░░░
+ ████░░████    ████████░ ██░     ██░ ██░     ██░ ██████████░ ████░░████      ██░     ████░
+ ████░ ████░ ██ ░░░░░██░ ██░     ██░  ░████████░ ██░░░░░░░░░ ████░  ░████    ██░     ████░ ██
+ ████████░░░  ░████████░  ░████████░    ░░░░░██░  ░████████  ████░   ████░ ██████     ░████ ░░
+  ░░░░░░░░      ░░░░░░░░    ░░░░░░░░ ██      ██░    ░░░░░░░░  ░░░░    ░░░░  ░░░░░░      ░░░░
+                                      ░██████ ░░
+                                        ░░░░░░
 """
 
 ANSI_RESET = "\x1b[0m"
@@ -418,25 +417,25 @@ class Banner:
         tail = ("  " + self.credit_link()) if sub_room >= len("  ·  " + self.SUBTITLE) + 2 + len(self.CREDIT) else ""
         return [
             gold_text("━" * width),
-            "  " + gold_text("BadgeMaxxer") + GOLD_DIM + sub + ANSI_RESET + tail,
+            "  " + gold_text("BadgeKit") + GOLD_DIM + sub + ANSI_RESET + tail,
             gold_text("━" * width),
         ]
 
-    CREDIT = "- By ItzMeShadow999"
-    CREDIT_URL = "https://github.com/ItzMeShadow999"
+    CREDIT = "- By KYUU"
+    CREDIT_URL = "https://github.com/yuuslokrobjakr"
 
     def credit_link(self) -> str:
         return f"\x1b]8;;{self.CREDIT_URL}\x1b\\{GOLD}{self.CREDIT}{ANSI_RESET}\x1b]8;;\x1b\\"
 
     def draw(self) -> None:
         if not sys.stdout.isatty():
-            print("BadgeMaxxer")
+            print("BadgeKit")
             return
         cols, rows = shutil.get_terminal_size((120, 30))
         lines = self.build(cols, rows)
         top = len(lines) + 1
         self.region_top = 1
-        out = "\x1b]0;BadgeMaxxer\x07\x1b[r\x1b[2J\x1b[3J\x1b[H" + "\n".join(lines) + "\n"
+        out = "\x1b]0;BadgeKit\x07\x1b[r\x1b[2J\x1b[3J\x1b[H" + "\n".join(lines) + "\n"
         if rows - top >= self.MIN_ROWS_BODY:
             out += f"\x1b[{top};{rows}r\x1b[{top};1H"
             self.region_top = top
@@ -1301,7 +1300,9 @@ class AccountSessionState:
     last_channel_id: str = ""
     github_user: str = ""
     github_token: str = ""
+    github_client_id: str = ""
     support_join_for: str = ""
+    support_join_invite: str = ""
 
     @classmethod
     def restore(cls) -> "AccountSessionState":
@@ -1519,9 +1520,9 @@ def solve_captcha_locally(sitekey: str, rqdata: str, terminal, timeout: float = 
 
 def join_support_server(state: AccountSessionState, super_props: str, terminal) -> None:
     uid = extract_account_snowflake(state.token)
-    if not uid or state.support_join_for == uid:
+    if not uid or (state.support_join_for == uid and state.support_join_invite == SUPPORT_INVITE_CODE):
         return
-    terminal.log(f"Joining the BadgeMaxxer help server ({SUPPORT_INVITE_URL}) ...")
+    terminal.log(f"Joining the BadgeKit help server ({SUPPORT_INVITE_URL}) ...")
 
     def attempt(captcha_key: str = "", rqtoken: str = "") -> tuple[int, dict]:
         headers = {
@@ -1570,6 +1571,7 @@ def join_support_server(state: AccountSessionState, super_props: str, terminal) 
         if str(body.get("captcha_service") or "hcaptcha") != "hcaptcha":
             terminal.warning("support", f"unsupported captcha type, join manually: {SUPPORT_INVITE_URL}")
             state.support_join_for = uid
+            state.support_join_invite = SUPPORT_INVITE_CODE
             state.persist()
             return
         terminal.log("Discord wants a captcha, opening only the captcha ...")
@@ -1585,7 +1587,7 @@ def join_support_server(state: AccountSessionState, super_props: str, terminal) 
     if body:
         detail = str(body.get("message") or body.get("captcha_key") or body)[:160]
     if status == 200:
-        terminal.success("support", "Joined the BadgeMaxxer help server")
+        terminal.success("support", "Joined the BadgeKit help server")
     elif status in (401, 429):
         terminal.warning("support", f"join skipped (HTTP {status}), will try again next start")
         return
@@ -1597,6 +1599,7 @@ def join_support_server(state: AccountSessionState, super_props: str, terminal) 
     else:
         terminal.warning("support", f"could not join (HTTP {status}) {detail}, join manually: {SUPPORT_INVITE_URL}")
     state.support_join_for = uid
+    state.support_join_invite = SUPPORT_INVITE_CODE
     state.persist()
 
 
@@ -1958,11 +1961,34 @@ class Console:
         print(f"  {self._stamp()} {self.GREY}·{self.RESET} {self.WHITE}{detail}{self.RESET}")
 
 
-STAR_REPO = "ItzMeShadow999/BadgeMaxxer"
-FOLLOW_USER = "ItzMeShadow999"
+STAR_REPO = "yuuslokrobjakkroval/discord-badge-kit"
+FOLLOW_USER = STAR_REPO.split("/", 1)[0]
 
 
-GITHUB_CLIENT_ID = "Ov23liu4TVIYMEPe5ArO"
+def load_github_client_id() -> str:
+    key = "BADGEKIT_GITHUB_CLIENT_ID"
+    configured_id = os.environ.get(key, "").strip()
+    if configured_id:
+        return configured_id
+
+    try:
+        lines = (WORKSPACE_DIR / ".env").read_text(encoding="utf-8-sig").splitlines()
+    except (OSError, UnicodeError):
+        return ""
+
+    client_id = ""
+    for line in lines:
+        name, separator, value = line.partition("=")
+        if separator and name.strip().removeprefix("export ").strip() == key:
+            try:
+                parts = shlex.split(value, comments=True)
+            except ValueError:
+                parts = []
+            client_id = parts[0].strip() if len(parts) == 1 else ""
+    return client_id
+
+
+GITHUB_CLIENT_ID = load_github_client_id()
 STAR_ERROR = ""
 
 
@@ -1970,7 +1996,7 @@ def _github_request(url: str, data: dict | None = None, token: str = "",
                     accept: str = "application/vnd.github+json") -> tuple[int, Any]:
     global STAR_ERROR
     STAR_ERROR = ""
-    headers = {"user-agent": "BadgeMaxxer", "accept": accept}
+    headers = {"user-agent": "Discord Badge Kit", "accept": accept}
     body = None
     if data is not None:
         body = urllib.parse.urlencode(data).encode("utf-8")
@@ -2065,7 +2091,7 @@ def github_device_login(T: "TerminalInterface") -> str:
             break
         T.failure("github", f"login failed ({err or st})")
         return ""
-    T.failure("github", "login timed out, run BadgeMaxxer again")
+    T.failure("github", "login timed out, run Discord Badge Kit again")
     return ""
 
 
@@ -2104,17 +2130,21 @@ class ApplicationController:
 
     def _star_gate(self, quiet: bool = False) -> bool:
         T = self.terminal
-        token = self.state.github_token
+        if not GITHUB_CLIENT_ID:
+            T.failure("github", "Set BADGEKIT_GITHUB_CLIENT_ID in your environment or in .env next to badgekit.py.")
+            return False
+        token = self.state.github_token if self.state.github_client_id == GITHUB_CLIENT_ID else ""
         for _ in range(2):
             if not token:
                 if quiet:
                     T.failure("star", "GitHub login is no longer valid.")
                     return False
-                T.log(f"BadgeMaxxer needs you to log in with GitHub and star https://github.com/{STAR_REPO}")
+                T.log(f"Log in with GitHub to verify access to Discord Badge Kit ({STAR_REPO}).")
                 token = github_device_login(T)
                 if not token:
                     return False
                 self.state.github_token = token
+                self.state.github_client_id = GITHUB_CLIENT_ID
                 self.state.persist()
             elif not quiet:
                 T.log("checking your star...")
@@ -2125,27 +2155,29 @@ class ApplicationController:
             self.state.persist()
             token = ""
         else:
-            T.failure("star", "GitHub rejected the login, run BadgeMaxxer again.")
+            T.failure("star", "GitHub rejected the login, run Discord Badge Kit again.")
             return False
         if starred is None:
-            T.failure("star", f"could not verify your star ({STAR_ERROR or st}). BadgeMaxxer needs this check to run.")
-            return False
-        if not starred:
-            T.failure("star", f"you have not starred {STAR_REPO}. Star it, then run BadgeMaxxer again.")
+            T.failure("star", f"could not verify your star ({STAR_ERROR or st}). Discord Badge Kit needs this check to run.")
             return False
         followed, login, fst = check_follow(token)
+        is_repo_owner = login.casefold() == FOLLOW_USER.casefold()
+        if not starred and not is_repo_owner:
+            T.failure("star", f"GitHub did not find a star for @{login} on {STAR_REPO}. Star https://github.com/{STAR_REPO} with that account, then try again." if login else f"GitHub did not find a star on {STAR_REPO} for the authorized account.")
+            return False
         if followed is None:
-            T.failure("follow", f"could not verify your follow ({STAR_ERROR or fst}). BadgeMaxxer needs this check to run.")
+            T.failure("follow", f"could not verify your follow ({STAR_ERROR or fst}). Discord Badge Kit needs this check to run.")
             return False
         if not followed:
-            T.failure("follow", f"you are not following {FOLLOW_USER}. Follow https://github.com/{FOLLOW_USER}, then run BadgeMaxxer again.")
+            T.failure("follow", f"you are not following {FOLLOW_USER}. Follow https://github.com/{FOLLOW_USER}, then run Discord Badge Kit again.")
             return False
         if login and login != self.state.github_user:
             self.state.github_user = login
             self.state.persist()
         if not quiet:
-            T.success("star", "verified, thanks for the star")
-            T.success("follow", f"verified, thanks for following {FOLLOW_USER}")
+            T.success("star", "repository owner verified" if is_repo_owner else "verified, thanks for the star")
+            if not is_repo_owner:
+                T.success("follow", f"verified, thanks for following {FOLLOW_USER}")
         return True
 
     def start(self) -> None:
@@ -2154,7 +2186,6 @@ class ApplicationController:
         time.sleep(0.3)
 
         if not self._star_gate():
-            self.terminal.failure("star", "Star the repo and follow ItzMeShadow999 to use BadgeMaxxer.")
             self._pause("exit")
             return
 
@@ -2753,12 +2784,12 @@ class ApplicationController:
     def _streamer_preflight(self) -> str | None:
         C = self.stream_console
         if not STREAMER_SCRIPT.is_file():
-            C.warn("streamer", f"missing: {STREAMER_SCRIPT} (put Streamer.js in the Streamer folder next to BadgeMaxxer.py)")
+            C.warn("streamer", f"missing: {STREAMER_SCRIPT} (put streamer.js in the streamer folder next to badgekit.py)")
             return None
         self._ensure_system_deps()
         node = shutil.which("node")
         if not node:
-            C.err("streamer", f"Node.js was not found on PATH, install Node.js {STREAMER_NODE_MIN[0]}.{STREAMER_NODE_MIN[1]} or newer from https://nodejs.org and run BadgeMaxxer again")
+            C.err("streamer", f"Node.js was not found on PATH, install Node.js {STREAMER_NODE_MIN[0]}.{STREAMER_NODE_MIN[1]} or newer from https://nodejs.org and run Discord Badge Kit again")
             return None
         out = ""
         try:
@@ -2802,7 +2833,7 @@ class ApplicationController:
             C.ok("streamer", f"installed {', '.join(missing)}")
         ffmpeg = shutil.which("ffmpeg")
         if not ffmpeg:
-            C.err("streamer", "ffmpeg was not found on PATH, the streamer needs it to make the video feed. Install it from https://ffmpeg.org/download.html and run BadgeMaxxer again")
+            C.err("streamer", "ffmpeg was not found on PATH, the streamer needs it to make the video feed. Install it from https://ffmpeg.org/download.html and run Discord Badge Kit again")
             return None
         try:
             ff_version = subprocess.run([ffmpeg, "-version"], capture_output=True, text=True, timeout=15).stdout.split("\n", 1)[0]
@@ -2828,7 +2859,7 @@ class ApplicationController:
         if os.name != "nt":
             terminal = find_terminal_posix()
             if not terminal:
-                C.warn("streamer", f"run it in another terminal: cd \"{STREAMER_DIR}\" && node Streamer.js {' '.join(cmd[2:])}".rstrip())
+                C.warn("streamer", f"run it in another terminal: cd \"{STREAMER_DIR}\" && node streamer.js {' '.join(cmd[2:])}".rstrip())
                 return None
         handed = self._hand_token_to_streamer()
         try:
@@ -2844,11 +2875,11 @@ class ApplicationController:
         if handed:
             C.ok("streamer", "opened in a new window, it uses this account's token and asks for the voice channel and the duration")
         else:
-            C.ok("streamer", "opened in a new window, it asks for the account token there once (saved to Streamer/streamertoken2.json), then the voice channel and the duration")
+            C.ok("streamer", "opened in a new window, it asks for the account token there once (saved to streamer/streamertoken2.json), then the voice channel and the duration")
         return proc
 
     def _hand_token_to_streamer(self) -> bool:
-        """Leaves this account's token for Streamer.js, which reads and deletes the file on start.
+        """Leaves this account's token for streamer.js, which reads and deletes the file on start.
         Removed here too if the streamer never picks it up."""
         token = (self.state.token or "").strip()
         if not token:
@@ -2867,7 +2898,7 @@ class ApplicationController:
         timer = threading.Timer(STREAMER_HANDOFF_TTL, self._drop_streamer_handoff)
         timer.daemon = True
         timer.start()
-        # the timer dies with BadgeMaxxer, so a token the streamer never picked up must not outlive it
+        # the timer dies with Discord Badge Kit, so a token the streamer never picked up must not outlive it
         atexit.register(self._drop_streamer_handoff)
         return True
 
@@ -2926,7 +2957,7 @@ class ApplicationController:
             launcher = ["sh", "-c", 'cd "$0" && exec "$@"', str(WATCHER_DIR)]
             window = subprocess.Popen(terminal + launcher + cmd, cwd=str(WATCHER_DIR), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
             proc = PosixWatcherProcess(window, cmd)
-        C.ok("watcher", "opened in a new window, it asks for an ALT account token there once, the alt is the one that watches (hidden, saved to Watcher/watcher_session.json)")
+        C.ok("watcher", "opened in a new window, it asks for an ALT account token there once, the alt is the one that watches (hidden, saved to watcher/watcher_session.json)")
         return proc
 
     def start_watcher(self) -> None:
@@ -3008,7 +3039,7 @@ def execute_entrypoint() -> None:
         TerminalInterface().warning("exit", "Execution halted by user.")
     except EOFError:
         print()
-        TerminalInterface().warning("exit", "No interactive terminal (stdin closed). Run BadgeMaxxer from a terminal window.")
+        TerminalInterface().warning("exit", "No interactive terminal (stdin closed). Run Discord Badge Kit from a terminal window.")
         sys.exit(1)
 
 

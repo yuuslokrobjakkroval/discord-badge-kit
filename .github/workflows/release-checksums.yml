@@ -18,7 +18,7 @@ jobs:
 
       - name: Generate SHA256SUMS
         run: |
-          find BadgeMaxxer.py lib Watcher Streamer HypeSquad -type f | sort | xargs sha256sum > SHA256SUMS
+          find badgekit.py lib watcher streamer hypesquad -type f | sort | xargs sha256sum > SHA256SUMS
           cat SHA256SUMS
 
       - name: Attach to release

@@ -534,7 +534,7 @@ function patchGateway(client) {
 const loadToken = () => {
   try { return JSON.parse(fs.readFileSync(CONFIG.tokenFile, "utf8")).token || null; } catch { return null; }
 };
-// BadgeMaxxer leaves its account token here when it opens the streamer, read it once and delete it
+// Discord Badge Kit leaves its account token here when it opens the streamer, read it once and delete it
 const takeHandoff = () => {
   try { return JSON.parse(fs.readFileSync(CONFIG.handoffFile, "utf8")).token || null; } catch { return null; }
   finally { try { fs.unlinkSync(CONFIG.handoffFile); } catch {} }
@@ -621,7 +621,7 @@ async function main() {
   const { Client } = require("@lng2004/discord.js-selfbot-v13");
   const { Streamer, prepareStream, playStream, Utils, Encoders } = await import("@dank074/discord-video-stream");
 
-  // BadgeMaxxer passes the id of the account it is logged in with
+  // Discord Badge Kit passes the id of the account it is logged in with
   const ex = process.argv.indexOf("--expect");
   const expectId = ex > 0 && /^\d+$/.test(process.argv[ex + 1] || "") ? process.argv[ex + 1] : "";
   let client = new Client();
@@ -636,8 +636,8 @@ async function main() {
         break;
       }
       if (expectId && client.user.id !== expectId) {
-        console.log(`this ${saved ? "saved " : ""}token belongs to @${client.user.username}, BadgeMaxxer uses another account`);
-        console.log("enter the token of the account BadgeMaxxer is logged in with");
+        console.log(`this ${saved ? "saved " : ""}token belongs to @${client.user.username}, Discord Badge Kit uses another account`);
+        console.log("enter the token of the account Discord Badge Kit is logged in with");
         try { fs.unlinkSync(CONFIG.tokenFile); } catch {}
         try { client.destroy(); } catch {}
         // a client keeps the first account's user and caches after destroy, so start with a new one
@@ -650,7 +650,7 @@ async function main() {
     } catch (e) {
       console.log("login failed:", e.message || e);
       if (/invalid|unauthor|401/i.test(String(e.message || e))) {
-        if (handed) console.log("BadgeMaxxer's token was rejected, enter the token here");
+        if (handed) console.log("Discord Badge Kit's token was rejected, enter the token here");
         handed = null;
         token = null;
         try { fs.unlinkSync(CONFIG.tokenFile); } catch {}
@@ -860,7 +860,7 @@ async function main() {
       log("stream", `total claimed ${t.totalHours.toFixed(2)}h over ${t.sessions} sessions · badge progression typically syncs within 24-48 hours`);
     } else if (state.everLive && science && !state.sciEver) {
       log("stream", "ended · science start events were never sent (nobody else joined the channel)");
-      log("hint", "run the Watcher (Watcher/stream_watcher.py) first or alongside so the alt is in the channel before you go live");
+      log("hint", "run the Watcher (watcher/stream_watcher.py) first or alongside so the alt is in the channel before you go live");
     } else if (state.everLive) {
       log("stream", "ended · 0.00h counted (0 viewers were present, so hours were paused)");
       log("hint", "have an alt or friend sit in the voice channel so hours count");

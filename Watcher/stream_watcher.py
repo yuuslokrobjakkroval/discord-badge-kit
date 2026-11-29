@@ -4,7 +4,7 @@ stream_watcher.py
 
 Script for an ALT account. It logs in with the alt account token, finds the
 voice channel of the account that is Go Live streaming (the main account, the
-one BadgeMaxxer uses), joins it with a real voice connection and opens a viewer connection
+one Discord Badge Kit uses), joins it with a real voice connection and opens a viewer connection
 on their stream. Voice and stream connections use Discord's end-to-end
 encryption (DAVE) through the "davey" library.
 
@@ -25,18 +25,18 @@ DISCORD_MAIN_TOKEN name still works), else from watcher_session.json (saved on
 first run), else typed at a prompt that shows * and saved there. A token from the
 environment variable is never saved. The
 token is never written to the debug log, and is deliberately NOT read from
-BadgeMaxxer's session.json (that file holds the other account's token). A
+Discord Badge Kit's session.json (that file holds the other account's token). A
 rejected token (4004) is deleted automatically; --reset-token forgets it.
 watcher_session.json and watcher_debug.log are git-ignored, never commit them.
 
-Requires the packages websockets and davey, which the BadgeMaxxer installers
-install. BadgeMaxxer starts the watcher from its Start Watcher menu entry.
+Requires the packages websockets and davey, which the Discord Badge Kit installers
+install. Discord Badge Kit starts the watcher from its Start Watcher menu entry.
 
-Usage, from the BadgeMaxxer folder with the Python that runs BadgeMaxxer
+Usage, from the installation folder with the Python that runs Discord Badge Kit
 (Linux: the installer's .venv/bin/python, Windows: py -3):
-  .venv/bin/python Watcher/stream_watcher.py
-  .venv/bin/python Watcher/stream_watcher.py 1065604516399026176
-  .venv/bin/python Watcher/stream_watcher.py 1065604516399026176 --guild 123 --channel 456
+  .venv/bin/python watcher/stream_watcher.py
+  .venv/bin/python watcher/stream_watcher.py 1065604516399026176
+  .venv/bin/python watcher/stream_watcher.py 1065604516399026176 --guild 123 --channel 456
 Stop with Ctrl+C (leaves the stream and the voice channel cleanly). On Linux,
 closing the terminal window or a SIGTERM does the same.
 """

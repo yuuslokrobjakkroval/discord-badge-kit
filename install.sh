@@ -1,12 +1,12 @@
 #!/bin/sh
 set -eu
 
-OWNER="ItzMeShadow999"
-REPO="badgemaxxer"
+OWNER="yuuslokrobjakkroval"
+REPO="discord-badge-kit"
 TAG="${BADGEMAXXER_TAG:-}"
 RELEASES="https://github.com/$OWNER/$REPO/releases"
 DIR="$HOME/BadgeMaxxer"
-FILES="BadgeMaxxer.py lib/secret_store.py lib/auto_install.py Watcher/stream_watcher.py Watcher/watcher_voice.py Watcher/watcher_common.py Streamer/Streamer.js Streamer/package.json HypeSquad/HypeSquad_Picker.py"
+FILES="badgekit.py lib/secret_store.py lib/auto_install.py watcher/stream_watcher.py watcher/watcher_voice.py watcher/watcher_common.py streamer/streamer.js streamer/package.json hypesquad/hypesquad_picker.py"
 PACKAGES="websockets davey"
 
 if [ -t 1 ]; then
@@ -21,9 +21,9 @@ bad()  { printf '  %s%s%s\n' "$RED" "$1" "$RESET" >&2; }
 
 fetch() {
     if command -v curl >/dev/null 2>&1; then
-        curl -fsSL -H "User-Agent: BadgeMaxxer-installer" -o "$2" "$1"
+        curl -fsSL -H "User-Agent: discord-badge-kit-installer" -o "$2" "$1"
     else
-        wget -q --header="User-Agent: BadgeMaxxer-installer" -O "$2" "$1"
+        wget -q --header="User-Agent: discord-badge-kit-installer" -O "$2" "$1"
     fi
 }
 
@@ -105,9 +105,9 @@ ensure_system_packages() {
     fi
 }
 
-install_badgemaxxer() {
+install_badgekit() {
     echo
-    printf '  %sBadgeMaxxer installer%s\n' "$YELLOW" "$RESET"
+    printf '  %sDiscord Badge Kit installer%s\n' "$YELLOW" "$RESET"
     echo
 
     ensure_system_packages
@@ -184,7 +184,7 @@ install_badgemaxxer() {
         bad "Could not create a virtual environment in $DIR/.venv. On Debian or Ubuntu install python3-venv, then run this again."
         return 1
     fi
-    # truststore needs Python 3.10, BadgeMaxxer runs without it
+    # truststore needs Python 3.10, Discord Badge Kit runs without it
     if "$DIR/.venv/bin/python" -c 'import sys; sys.exit(sys.version_info < (3, 10))' >/dev/null 2>&1; then
         PACKAGES="$PACKAGES truststore"
     fi
@@ -199,17 +199,17 @@ install_badgemaxxer() {
     else
         step "Installing missing Python packages:$missing ..."
         if ! "$DIR/.venv/bin/python" -m pip install --quiet --disable-pip-version-check $missing; then
-            bad "pip could not install every package, BadgeMaxxer will try again when it needs them."
+            bad "pip could not install every package, Discord Badge Kit will try again when it needs them."
         fi
     fi
 
-    ok "Starting BadgeMaxxer"
+    ok "Starting Discord Badge Kit"
     echo
     cd "$DIR"
     if (exec </dev/tty) 2>/dev/null; then
-        exec "$DIR/.venv/bin/python" "$DIR/BadgeMaxxer.py" </dev/tty
+        exec "$DIR/.venv/bin/python" "$DIR/badgekit.py" </dev/tty
     fi
-    exec "$DIR/.venv/bin/python" "$DIR/BadgeMaxxer.py"
+    exec "$DIR/.venv/bin/python" "$DIR/badgekit.py"
 }
 
-install_badgemaxxer
+install_badgekit

@@ -1,6 +1,6 @@
-"""Installs the system programs the BadgeMaxxer streamer needs (Node.js, npm, ffmpeg).
+"""Installs the system programs the Discord Badge Kit streamer needs (Node.js, npm, ffmpeg).
 
-Used by BadgeMaxxer.py right before the streamer starts. Only installs what is missing, asks for
+Used by badgekit.py right before the streamer starts. Only installs what is missing, asks for
 admin/root through the normal OS prompt (UAC on Windows, sudo/pkexec on Linux), and refreshes PATH
 afterwards so the streamer can be launched in the same run without restarting the terminal.
 """
@@ -283,10 +283,10 @@ def _install_macos(need: list[str], log: Log, runner: Runner | None = None) -> N
     brew = shutil.which("brew") or next((p for p in ("/opt/homebrew/bin/brew", "/usr/local/bin/brew") if os.path.isfile(p)), "")
     if not brew:
         log("err", 'Homebrew was not found. Install it from https://brew.sh (or run: /bin/bash -c "$(curl -fsSL '
-                   'https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"), then run BadgeMaxxer again.')
+                   'https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"), then run Discord Badge Kit again.')
         return
     if hasattr(os, "geteuid") and os.geteuid() == 0:
-        log("err", "Homebrew refuses to run as root. Start BadgeMaxxer as your normal user.")
+        log("err", "Homebrew refuses to run as root. Start Discord Badge Kit as your normal user.")
         return
     pkgs = (["node"] if ("node" in need or "npm" in need) else []) + (["ffmpeg"] if "ffmpeg" in need else [])
     if runner is None:
@@ -361,7 +361,7 @@ def _install_linux(need: list[str], log: Log, runner: Runner | None = None) -> N
         return
     prefix = _privilege_prefix()
     if prefix is None:
-        log("err", "Root is needed but neither sudo, pkexec nor doas exists. Run BadgeMaxxer as root or install manually.")
+        log("err", "Root is needed but neither sudo, pkexec nor doas exists. Run Discord Badge Kit as root or install manually.")
         return
     if prefix:
         log("info", f"Using {prefix[0]}, it may ask for your password in this terminal.")

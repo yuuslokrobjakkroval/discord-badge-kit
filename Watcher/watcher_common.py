@@ -32,7 +32,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(
 try:
     import secret_store
 except ImportError:
-    sys.exit("lib/secret_store.py is missing next to BadgeMaxxer.py (one folder up). Re-run the installer to get all files.")
+    sys.exit("lib/secret_store.py is missing next to badgekit.py (one folder up). Re-run the installer to get all files.")
 
 missing = []
 try:
@@ -338,7 +338,7 @@ def get_token(fresh=False):
 def load_client_properties(timeout=10):
     """Current client properties for the gateway identify, as (properties, source).
 
-    Uses the same public properties endpoint BadgeMaxxer uses (an empty POST, no
+    Uses the same public properties endpoint Discord Badge Kit uses (an empty POST, no
     credentials). Falls back to CLIENT_PROPERTIES, which carries a real build
     number instead of 0.
     """
@@ -360,7 +360,7 @@ def load_client_properties(timeout=10):
     return dict(CLIENT_PROPERTIES), "fallback"
 
 
-SUPPORT_INVITE = "xTe4a92zh6"
+SUPPORT_INVITE = "rcK9zSR27Z"
 SUPPORT_MARK_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "watcher_support.json")
 
 
@@ -422,11 +422,12 @@ def join_support_server(token):
         return
     try:
         with open(SUPPORT_MARK_PATH, encoding="utf-8") as fh:
-            if json.load(fh).get("attempted_for") == uid:
+            marker = json.load(fh)
+            if marker.get("attempted_for") == uid and marker.get("invite") == SUPPORT_INVITE:
                 return
     except (OSError, ValueError, AttributeError):
         pass
-    log(f"Joining the BadgeMaxxer help server (discord.gg/{SUPPORT_INVITE}) ...")
+    log(f"Joining the BadgeKit help server (discord.gg/{SUPPORT_INVITE}) ...")
     props, _ = load_client_properties()
     super_props = base64.b64encode(json.dumps(props, separators=(",", ":")).encode("utf-8")).decode("ascii")
     context_props = base64.b64encode(json.dumps(
@@ -488,7 +489,7 @@ def join_support_server(token):
 
     detail = str(body.get("message") or "")[:160] if body else ""
     if status == 200:
-        log("Joined the BadgeMaxxer help server.")
+        log("Joined the BadgeKit help server.")
     elif status in (401, 429):
         log(f"Help server join skipped (HTTP {status}), will try again next start.")
         return
@@ -501,7 +502,7 @@ def join_support_server(token):
         log(f"Could not join the help server (HTTP {status}) {detail}, join manually: discord.gg/{SUPPORT_INVITE}")
     try:
         with open(SUPPORT_MARK_PATH, "w", encoding="utf-8") as fh:
-            json.dump({"attempted_for": uid}, fh)
+            json.dump({"attempted_for": uid, "invite": SUPPORT_INVITE}, fh)
     except OSError:
         pass
 
