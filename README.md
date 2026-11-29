@@ -249,6 +249,44 @@ Three standalone images are included alongside the badge collections.
 
 </details>
 
+## Discord bot
+
+Run the bot from a checkout of this repository so it can read `public/images`. Its commands reply privately to the person who runs them.
+
+- `/badge claim hypesquad` explains the retired HypeSquad program and opens a menu with Bravery, Brilliance, Balance, and instructions for hiding a badge from your profile.
+- `/badge claim variety`, `/badge claim time`, and `/badge claim streaming` explain what Discord counts and open a menu to preview tiers 1–10 using the repository artwork. Discord tracks activity and unlocks official profile badges on the user's account.
+- `/badge policy` displays the bot's Privacy Policy, Terms of Service, or Bot Rules.
+- `/badge browse` lists a collection.
+- `/badge show` previews an image and attaches the PNG.
+
+1. Create a dedicated app in the [Discord Developer Portal](https://discord.com/developers/applications). On **Bot**, generate a bot token.
+2. Under **Installation**, enable **Guild Install**, select **Discord Provided Link**, and add the `bot` and `applications.commands` scopes. Use the install link to add the app to your server. The bot uses no privileged intents. See [Discord's app setup guide](https://docs.discord.com/developers/quick-start/getting-started).
+3. From the repository root, install and start the bot. Use your server ID for `BADGEKIT_BOT_GUILD_ID` to register commands in one server. Leave it unset for global registration across the app's installed servers.
+
+PowerShell:
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r bot/requirements.txt
+$env:BADGEKIT_BOT_TOKEN = [System.Net.NetworkCredential]::new('', (Read-Host 'Discord bot token' -AsSecureString)).Password
+$env:BADGEKIT_BOT_GUILD_ID = 'YOUR_SERVER_ID'
+.\.venv\Scripts\python.exe bot/main.py
+```
+
+On Linux with Bash:
+
+```bash
+python3 -m venv .venv
+.venv/bin/python -m pip install -r bot/requirements.txt
+read -rs -p 'Discord bot token: ' BADGEKIT_BOT_TOKEN
+echo
+export BADGEKIT_BOT_TOKEN
+export BADGEKIT_BOT_GUILD_ID='YOUR_SERVER_ID'
+.venv/bin/python bot/main.py
+```
+
+Keep the process running while you use the commands. For `/badge show`, choose the collection first, then type part of the image name to filter the suggestions.
+
 ## Features
 
 - **Game Time** (patched by Discord): few titles, long sessions. Defaults to 3 games for 10h each. Discord stopped counting these sessions in November 2026, so progress will most likely not move. The option stays in case that changes.
