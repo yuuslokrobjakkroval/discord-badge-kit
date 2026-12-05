@@ -74,7 +74,6 @@ from watcher_common import (
     exit_pause,
     forget_token,
     get_token,
-    join_support_server,
     load_client_properties,
     log,
     token_user_id,
@@ -696,7 +695,6 @@ def prepare(args):
             raise SystemExit("Still the same account as the one being watched, stopping.")
         retries += 1
         token = get_token(fresh=True)
-    join_support_server(token)
     return token, target_id, preset
 
 

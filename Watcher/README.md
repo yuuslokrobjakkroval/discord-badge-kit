@@ -20,6 +20,6 @@ On Windows the installer uses your normal Python, so run `py -3 watcher\stream_w
 
 Requirements: the Python packages `websockets` and `davey`. The Discord Badge Kit installers (`install.ps1`, `install.sh`) download all three files and install whichever of these packages is missing, and Start Watcher installs them too if they are still missing.
 
-The alt account token is read from `DISCORD_ALT_TOKEN` (`DISCORD_MAIN_TOKEN` still works), else `watcher_session.json`, else a prompt that shows `*` per character (Ctrl+V pastes). `watcher_session.json`, `watcher_debug.log` and `watcher_support.json` are listed in `.gitignore`, do not commit them. `--reset-token` forgets the saved token, `--max-attempts N` sets how many failed attempts in a row end the Watcher, `--log PATH` moves the debug log. A token that belongs to the account being watched is dropped and asked for again.
+The alt account token is read from `DISCORD_ALT_TOKEN` (`DISCORD_MAIN_TOKEN` still works), else `watcher_session.json`, else a prompt that shows `*` per character (Ctrl+V pastes). `watcher_session.json` and `watcher_debug.log` are listed in `.gitignore`, do not commit them. `--reset-token` forgets the saved token, `--max-attempts N` sets how many failed attempts in a row end the Watcher, `--log PATH` moves the debug log. A token that belongs to the account being watched is dropped and asked for again.
 
-On its first start for an account the Watcher joins the [BadgeKit help server](https://discord.gg/rcK9zSR27Z) once (a captcha may open in the browser) and remembers that in `watcher_support.json`. It fetches current Discord client properties from `cordapi.dolfi.es`.
+It fetches current Discord client properties from `cordapi.dolfi.es`.

@@ -15,7 +15,6 @@ import select
 import shlex
 import shutil
 import signal
-import ssl
 import subprocess
 import sys
 import tempfile
@@ -49,7 +48,7 @@ try:
 except ImportError:
     auto_install = None
 
-SECRET_FIELDS = ("token", "cookie", "analytics_token", "github_token", "fingerprint")
+SECRET_FIELDS = ("token", "cookie", "analytics_token", "fingerprint")
 
 SYSTEM_PYTHON_POSIX = os.name != "nt" and sys.prefix == sys.base_prefix
 
@@ -88,9 +87,6 @@ DATABASE_STORAGE_PATH = WORKSPACE_DIR / "data" / "games.json"
 
 REST_IDENTITY_URL = "https://discord.com/api/v9/users/@me?with_analytics_token=true"
 DISCORD_USERS_API = "https://discord.com/api/v9/users"
-DISCORD_INVITES_API = "https://discord.com/api/v9/invites"
-SUPPORT_INVITE_CODE = "rcK9zSR27Z"
-SUPPORT_INVITE_URL = f"https://discord.gg/{SUPPORT_INVITE_CODE}"
 TELEMETRY_INGEST_URL = "https://discord.com/api/v9/science"
 UPSTREAM_METRICS_URL = "https://cordapi.dolfi.es/api/v2/properties/windows"
 DISCORD_CATALOG_URL = "https://cdn.discordapp.com/detectables/games.json"
@@ -462,8 +458,27 @@ def banner_fits() -> bool:
     return cols > BANNER.art_width and rows >= BANNER.MIN_ROWS_FULL
 
 
+def is_classic_console() -> bool:
+    """True only in a real conhost window. VS Code, Windows Terminal and other ConPTY hosts own the
+    window size: "mode con" there only grows a hidden buffer, and the layout is drawn for rows nobody sees."""
+    if os.name != "nt" or os.environ.get("WT_SESSION") or os.environ.get("TERM_PROGRAM"):
+        return False
+    try:
+        import ctypes
+        kernel, user = ctypes.windll.kernel32, ctypes.windll.user32
+        kernel.GetConsoleWindow.restype = ctypes.c_void_p
+        hwnd = kernel.GetConsoleWindow()
+        if not hwnd:
+            return False
+        name = ctypes.create_unicode_buffer(64)
+        user.GetClassNameW(ctypes.c_void_p(hwnd), name, 64)
+        return name.value == "ConsoleWindowClass"
+    except Exception:
+        return False
+
+
 def zoom_out_terminal() -> None:
-    if os.name != "nt" or not sys.stdout.isatty() or banner_fits():
+    if not sys.stdout.isatty() or banner_fits() or not is_classic_console():
         return
     try:
         cols, rows = shutil.get_terminal_size((120, 30))
@@ -495,6 +510,10 @@ def fit_terminal_zoom() -> None:
     if os.name != "nt" or not sys.stdout.isatty() or not os.environ.get("WT_SESSION"):
         zoom_out_terminal()
         return
+    if os.environ.get("TERM_PROGRAM"):
+        # WT_SESSION leaks into VS Code and other apps started from Windows Terminal: the Ctrl+-/Ctrl+=
+        # keystrokes below would zoom that app instead, so keep the size the host reports
+        return
     try:
         for _ in range(TERMINAL_ZOOM_OUT_MAX):
             if banner_fits():
@@ -514,7 +533,7 @@ def fit_terminal_zoom() -> None:
 
 
 def force_black_console() -> None:
-    if os.name != "nt" or not sys.stdout.isatty() or os.environ.get("WT_SESSION"):
+    if not sys.stdout.isatty() or not is_classic_console():
         return
     try:
         import ctypes
@@ -731,12 +750,14 @@ def read_key() -> str:
     return ch.lower()
 
 
-def menu_capacity() -> int:
+def menu_capacity(reserved: int = 0) -> int:
+    """Option rows that fit below the banner, the menu title and `reserved` lines printed before it."""
     rows = shutil.get_terminal_size((120, 30)).lines
-    return max(3, rows - BANNER.region_top - 1)
+    return max(3, rows - BANNER.region_top - 1 - reserved)
 
 
-def arrow_menu(title: str, options: Sequence[str], hint: str = "↑/↓ move · enter select", start: int = 0) -> int | None:
+def arrow_menu(title: str, options: Sequence[str], hint: str = "↑/↓ move · enter select", start: int = 0,
+               reserved: int = 0) -> int | None:
     n = len(options)
     if not (sys.stdin.isatty() and sys.stdout.isatty()):
         print(f"  {title}")
@@ -746,7 +767,7 @@ def arrow_menu(title: str, options: Sequence[str], hint: str = "↑/↓ move · 
         return int(raw) - 1 if raw.isdecimal() and 1 <= int(raw) <= n else None
 
     sel = start if 0 <= start < n else 0
-    view = min(n, menu_capacity())
+    view = min(n, menu_capacity(reserved))
     off = max(0, min(sel - view // 2, n - view))
 
     def paint(first: bool) -> None:
@@ -1298,11 +1319,6 @@ class AccountSessionState:
     total_stream_sessions: int = 0
     last_guild_id: str = ""
     last_channel_id: str = ""
-    github_user: str = ""
-    github_token: str = ""
-    github_client_id: str = ""
-    support_join_for: str = ""
-    support_join_invite: str = ""
 
     @classmethod
     def restore(cls) -> "AccountSessionState":
@@ -1357,6 +1373,8 @@ class AccountSessionState:
         unreadable = {key for key in getattr(self, "_unreadable", set()) if not getattr(self, key)}
         kept = {key: existing[key] for key in unreadable if existing.get(key)}
         self._unreadable = unreadable
+        for key in ("github_user", "github_token", "github_client_id", "support_join_for", "support_join_invite"):
+            existing.pop(key, None)  # left over from the removed GitHub check and help server join
         existing.update(asdict(self))
         for key in SECRET_FIELDS:
             existing[key] = secret_store.protect(key, str(existing.get(key) or ""))
@@ -1461,145 +1479,6 @@ def synchronize_credentials(state: AccountSessionState, super_props_b64: str) ->
         return
     state.analytics_token = request_analytics_credential(state.token, super_props_b64)
     state.fetched_at = int(time.time())
-    state.persist()
-
-
-def solve_captcha_locally(sitekey: str, rqdata: str, terminal, timeout: float = 240.0) -> str:
-    import http.server
-    result: dict[str, str] = {}
-    page = (
-        "<!doctype html><meta charset=utf-8><title>Captcha</title>"
-        "<body style=\"font-family:sans-serif;background:#111;color:#eee;display:flex;"
-        "align-items:center;justify-content:center;height:100vh;margin:0\">"
-        "<div><div id=c></div><p id=m>Solve the captcha.</p></div>"
-        "<script>var KEY=" + json.dumps(sitekey).replace("</", "<\\/") + ",DATA=" + json.dumps(rqdata or "").replace("</", "<\\/") + ";"
-        "function ready(){var id=hcaptcha.render('c',{sitekey:KEY,theme:'dark',callback:function(t){"
-        "fetch('/token',{method:'POST',body:JSON.stringify({token:t})}).then(function(){"
-        "document.getElementById('m').textContent='Done, you can close this tab.'})}});"
-        "if(DATA){try{hcaptcha.setData(id,{rqdata:DATA})}catch(e){}}}</script>"
-        "<script src=\"https://js.hcaptcha.com/1/api.js?render=explicit&onload=ready\" async defer></script>"
-    ).encode("utf-8")
-
-    class Handler(http.server.BaseHTTPRequestHandler):
-        def log_message(self, *args: Any) -> None:
-            pass
-
-        def do_GET(self) -> None:
-            self.send_response(200)
-            self.send_header("content-type", "text/html; charset=utf-8")
-            self.send_header("content-length", str(len(page)))
-            self.end_headers()
-            self.wfile.write(page)
-
-        def do_POST(self) -> None:
-            try:
-                size = int(self.headers.get("content-length") or 0)
-                result["token"] = str(json.loads(self.rfile.read(size).decode("utf-8")).get("token", ""))
-            except Exception:
-                pass
-            self.send_response(204)
-            self.end_headers()
-
-    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
-    port = server.server_address[1]
-    threading.Thread(target=server.serve_forever, daemon=True).start()
-    url = f"http://127.0.0.1:{port}/"
-    terminal.log(f"Captcha page: {url} (opened in your browser, waiting up to {int(timeout)}s)")
-    try:
-        webbrowser.open(url)
-    except Exception:
-        pass
-    deadline = time.time() + timeout
-    while time.time() < deadline and not result.get("token"):
-        time.sleep(0.3)
-    time.sleep(0.3)
-    server.shutdown()
-    server.server_close()
-    return result.get("token", "")
-
-
-def join_support_server(state: AccountSessionState, super_props: str, terminal) -> None:
-    uid = extract_account_snowflake(state.token)
-    if not uid or (state.support_join_for == uid and state.support_join_invite == SUPPORT_INVITE_CODE):
-        return
-    terminal.log(f"Joining the BadgeKit help server ({SUPPORT_INVITE_URL}) ...")
-
-    def attempt(captcha_key: str = "", rqtoken: str = "") -> tuple[int, dict]:
-        headers = {
-            "authorization": state.token,
-            "content-type": "application/json",
-            "origin": "https://discord.com",
-            "referer": f"https://discord.com/invite/{SUPPORT_INVITE_CODE}",
-            "user-agent": USER_AGENT_IDENTIFIER,
-            "x-super-properties": super_props,
-            "x-context-properties": base64.b64encode(
-                json.dumps({"location": "Join Guild", "location_guild_id": None,
-                            "location_channel_id": None, "location_channel_type": None},
-                           separators=(",", ":")).encode("utf-8")).decode("ascii"),
-            "x-discord-locale": "en-US",
-            "x-discord-timezone": "UTC",
-            "accept-language": "en-US,en;q=0.9",
-            **({"cookie": state.cookie} if state.cookie else {}),
-        }
-        if captcha_key:
-            headers["x-captcha-key"] = captcha_key
-        if rqtoken:
-            headers["x-captcha-rqtoken"] = rqtoken
-        request = urllib.request.Request(
-            f"{DISCORD_INVITES_API}/{SUPPORT_INVITE_CODE}",
-            data=b"{}", method="POST", headers=headers,
-        )
-        status, body = 0, {}
-        try:
-            with urllib.request.urlopen(request, timeout=15) as resp:
-                status = resp.status
-        except urllib.error.HTTPError as exc:
-            status = exc.code
-            try:
-                body = json.loads(exc.read().decode("utf-8"))
-            except Exception:
-                pass
-        except Exception as exc:
-            terminal.warning("support", f"could not reach Discord ({exc}), will try again next start")
-            return -1, {}
-        return status, body if isinstance(body, dict) else {}
-
-    status, body = attempt()
-    if status == -1:
-        return
-    if "captcha_key" in body and body.get("captcha_sitekey"):
-        if str(body.get("captcha_service") or "hcaptcha") != "hcaptcha":
-            terminal.warning("support", f"unsupported captcha type, join manually: {SUPPORT_INVITE_URL}")
-            state.support_join_for = uid
-            state.support_join_invite = SUPPORT_INVITE_CODE
-            state.persist()
-            return
-        terminal.log("Discord wants a captcha, opening only the captcha ...")
-        token = solve_captcha_locally(str(body["captcha_sitekey"]), str(body.get("captcha_rqdata") or ""), terminal)
-        if not token:
-            terminal.warning("support", "captcha not solved in time, will try again next start")
-            return
-        status, body = attempt(token, str(body.get("captcha_rqtoken") or ""))
-        if status == -1:
-            return
-
-    detail = ""
-    if body:
-        detail = str(body.get("message") or body.get("captcha_key") or body)[:160]
-    if status == 200:
-        terminal.success("support", "Joined the BadgeKit help server")
-    elif status in (401, 429):
-        terminal.warning("support", f"join skipped (HTTP {status}), will try again next start")
-        return
-    elif "captcha_key" in body:
-        terminal.warning("support", f"captcha rejected by Discord, join manually: {SUPPORT_INVITE_URL}")
-    elif status == 403 or status == 0:
-        terminal.warning("support", f"blocked (HTTP {status}) {detail}, check your cookie in the credentials menu, will try again next start. Manual: {SUPPORT_INVITE_URL}")
-        return
-    else:
-        terminal.warning("support", f"could not join (HTTP {status}) {detail}, join manually: {SUPPORT_INVITE_URL}")
-    state.support_join_for = uid
-    state.support_join_invite = SUPPORT_INVITE_CODE
     state.persist()
 
 
@@ -1961,164 +1840,6 @@ class Console:
         print(f"  {self._stamp()} {self.GREY}·{self.RESET} {self.WHITE}{detail}{self.RESET}")
 
 
-STAR_REPO = "yuuslokrobjakkroval/discord-badge-kit"
-FOLLOW_USER = STAR_REPO.split("/", 1)[0]
-
-
-def load_github_client_id() -> str:
-    key = "BADGEKIT_GITHUB_CLIENT_ID"
-    configured_id = os.environ.get(key, "").strip()
-    if configured_id:
-        return configured_id
-
-    try:
-        lines = (WORKSPACE_DIR / ".env").read_text(encoding="utf-8-sig").splitlines()
-    except (OSError, UnicodeError):
-        return ""
-
-    client_id = ""
-    for line in lines:
-        name, separator, value = line.partition("=")
-        if separator and name.strip().removeprefix("export ").strip() == key:
-            try:
-                parts = shlex.split(value, comments=True)
-            except ValueError:
-                parts = []
-            client_id = parts[0].strip() if len(parts) == 1 else ""
-    return client_id
-
-
-GITHUB_CLIENT_ID = load_github_client_id()
-STAR_ERROR = ""
-
-
-def _github_request(url: str, data: dict | None = None, token: str = "",
-                    accept: str = "application/vnd.github+json") -> tuple[int, Any]:
-    global STAR_ERROR
-    STAR_ERROR = ""
-    headers = {"user-agent": "Discord Badge Kit", "accept": accept}
-    body = None
-    if data is not None:
-        body = urllib.parse.urlencode(data).encode("utf-8")
-        headers["content-type"] = "application/x-www-form-urlencoded"
-    if token:
-        headers["authorization"] = f"Bearer {token}"
-    req = urllib.request.Request(url, data=body, headers=headers)
-    try:
-        with urllib.request.urlopen(req, timeout=15) as resp:
-            status, raw = resp.status, resp.read().decode("utf-8", "replace")
-    except urllib.error.HTTPError as exc:
-        status = exc.code
-        try:
-            raw = exc.read().decode("utf-8", "replace")
-        except Exception:
-            raw = ""
-        STAR_ERROR = f"GitHub rate limit hit (HTTP {status}), try again in a while" if status in (403, 429) else f"HTTP {status}"
-    except Exception as exc:
-        if isinstance(getattr(exc, "reason", exc), ssl.SSLCertVerificationError) or "CERTIFICATE_VERIFY_FAILED" in str(exc):
-            STAR_ERROR = ("GitHub's certificate could not be verified. Open https://github.com once in your browser, "
-                          "turn off HTTPS scanning in your antivirus or disconnect a VPN, then try again")
-        else:
-            STAR_ERROR = f"{type(exc).__name__}: {exc}"
-        return 0, {}
-    try:
-        return status, json.loads(raw)
-    except ValueError:
-        return status, {}
-
-
-def can_open_browser() -> bool:
-    if os.name != "nt" and sys.platform != "darwin" and not (os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY")):
-        return False
-    try:
-        browser = webbrowser.get()
-    except webbrowser.Error:
-        return False
-    # xdg-open and the other desktop openers are BackgroundBrowser, a GenericBrowser subclass
-    return (bool(os.environ.get("BROWSER")) or isinstance(browser, webbrowser.BackgroundBrowser)
-            or not isinstance(browser, webbrowser.GenericBrowser))
-
-
-def github_device_login(T: "TerminalInterface") -> str:
-    st, d = _github_request("https://github.com/login/device/code", data={"client_id": GITHUB_CLIENT_ID, "scope": ""}, accept="application/json")
-    if st != 200 or not isinstance(d, dict) or "device_code" not in d:
-        reason = (d.get("error_description") if isinstance(d, dict) else "") or STAR_ERROR or st
-        T.failure("github", f"could not start GitHub login ({reason})")
-        return ""
-    url = d.get("verification_uri", "https://github.com/login/device")
-    T.log(f"Open {T.COLOR_PRIMARY}{url}{T.COLOR_TEXT} and enter the code {T.COLOR_PRIMARY}{d['user_code']}{T.COLOR_TEXT}")
-    copied = copy_to_clipboard(str(d["user_code"]))
-    opened = False
-    if can_open_browser():
-        try:
-            opened = webbrowser.open(url)
-        except Exception:
-            pass
-    if opened and copied:
-        T.log("The page is opening in your browser and the code is in your clipboard, paste it there.")
-    elif opened:
-        T.log("The page is opening in your browser.")
-    elif copied:
-        T.log("The code is in your clipboard, paste it on the GitHub page.")
-    T.log("waiting for you to approve in the browser...")
-    interval = int(d.get("interval", 5))
-    deadline = time.time() + int(d.get("expires_in", 900))
-    while time.time() < deadline:
-        time.sleep(interval)
-        st, r = _github_request(
-            "https://github.com/login/oauth/access_token",
-            data={"client_id": GITHUB_CLIENT_ID, "device_code": d["device_code"],
-                  "grant_type": "urn:ietf:params:oauth:grant-type:device_code"},
-            accept="application/json",
-        )
-        if st == 429:
-            interval += 5
-            continue
-        if st == 0 or st >= 500:
-            continue
-        if isinstance(r, dict) and r.get("access_token"):
-            return str(r["access_token"])
-        err = r.get("error") if isinstance(r, dict) else None
-        if err == "authorization_pending":
-            continue
-        if err == "slow_down":
-            interval = int(r.get("interval", interval + 5))
-            continue
-        if err == "access_denied":
-            T.failure("github", "login was cancelled")
-            return ""
-        if err == "expired_token":
-            break
-        T.failure("github", f"login failed ({err or st})")
-        return ""
-    T.failure("github", "login timed out, run Discord Badge Kit again")
-    return ""
-
-
-def check_star(token: str) -> tuple[bool | None, int]:
-    st, _ = _github_request(f"https://api.github.com/user/starred/{STAR_REPO}", token=token)
-    if st == 204:
-        return True, st
-    if st == 404:
-        return False, st
-    return None, st
-
-
-def check_follow(token: str) -> tuple[bool | None, str, int]:
-    st, me = _github_request("https://api.github.com/user", token=token)
-    login = me.get("login", "") if isinstance(me, dict) else ""
-    if st != 200 or not login:
-        return None, "", st
-    if login.lower() == FOLLOW_USER.lower():
-        return True, login, 204
-    st, _ = _github_request(f"https://api.github.com/users/{login}/following/{FOLLOW_USER}", token=token)
-    if st == 204:
-        return True, login, st
-    if st == 404:
-        return False, login, st
-    return None, login, st
-
-
 class ApplicationController:
     def __init__(self) -> None:
         self.terminal = TerminalInterface()
@@ -2128,83 +1849,10 @@ class ApplicationController:
         self.fabricator: TelemetryEventFabricator | None = None
         self.catalog: list[DetectableTitle] = []
 
-    def _retry_github_check(self, url: str, quiet: bool) -> bool:
-        if quiet:
-            return False
-        if can_open_browser():
-            try:
-                webbrowser.open(url)
-            except (OSError, webbrowser.Error):
-                pass
-        return arrow_menu("Verify GitHub access", ["Check again", "Exit"]) == 0
-
-    def _star_gate(self, quiet: bool = False) -> bool:
-        T = self.terminal
-        if not GITHUB_CLIENT_ID:
-            T.failure("github", "Set BADGEKIT_GITHUB_CLIENT_ID in your environment or in .env next to badgekit.py.")
-            return False
-        token = self.state.github_token if self.state.github_client_id == GITHUB_CLIENT_ID else ""
-        for _ in range(2):
-            if not token:
-                if quiet:
-                    T.failure("star", "GitHub login is no longer valid.")
-                    return False
-                T.log(f"Log in with GitHub to verify access to Discord Badge Kit ({STAR_REPO}).")
-                token = github_device_login(T)
-                if not token:
-                    return False
-                self.state.github_token = token
-                self.state.github_client_id = GITHUB_CLIENT_ID
-                self.state.persist()
-            elif not quiet:
-                T.log("checking your GitHub follow and star...")
-            followed, login, fst = check_follow(token)
-            if fst != 401:
-                break
-            self.state.github_token = ""
-            self.state.persist()
-            token = ""
-        else:
-            T.failure("star", "GitHub rejected the login, run Discord Badge Kit again.")
-            return False
-        while followed is False:
-            profile_url = f"https://github.com/{FOLLOW_USER}"
-            T.failure("follow", f"Follow {profile_url} using @{login}, then choose Check again.")
-            if not self._retry_github_check(profile_url, quiet):
-                return False
-            followed, login, fst = check_follow(token)
-        if followed is None:
-            T.failure("follow", f"could not verify your follow ({STAR_ERROR or fst}). Discord Badge Kit needs this check to run.")
-            return False
-        is_repo_owner = login.casefold() == FOLLOW_USER.casefold()
-        if not quiet and not is_repo_owner:
-            T.success("follow", f"verified, thanks for following {FOLLOW_USER}")
-        if not is_repo_owner:
-            repo_url = f"https://github.com/{STAR_REPO}"
-            starred, st = check_star(token)
-            while starred is False:
-                T.failure("star", f"Star {repo_url} using @{login}, then choose Check again.")
-                if not self._retry_github_check(repo_url, quiet):
-                    return False
-                starred, st = check_star(token)
-            if starred is None:
-                T.failure("star", f"could not verify your star ({STAR_ERROR or st}). Discord Badge Kit needs this check to run.")
-                return False
-        if login and login != self.state.github_user:
-            self.state.github_user = login
-            self.state.persist()
-        if not quiet:
-            T.success("star", "repository owner verified" if is_repo_owner else "verified, thanks for the star")
-        return True
-
     def start(self) -> None:
         fit_terminal_zoom()
         self.terminal.display_header()
         time.sleep(0.3)
-
-        if not self._star_gate():
-            self._pause("exit")
-            return
 
         if not self.state.token:
             self._prompt_account_token()
@@ -2247,7 +1895,6 @@ class ApplicationController:
             self._pause("continue")
         else:
             self.terminal.success("auth", "Ingestion pipeline initialized")
-            join_support_server(self.state, self.runtime_context.encoded_properties, self.terminal)
 
         time.sleep(0.5)
         self.render_main_menu()
@@ -2474,10 +2121,6 @@ class ApplicationController:
         print()
 
     def trigger_playtime_ingestion(self, default_games: int | None = None, default_hours: float = 1.0, label: str = "Game Time") -> None:
-        if not self._star_gate(quiet=True):
-            self.terminal.failure("star", f"Star/follow check failed, {label} stopped.")
-            self._pause()
-            return
         if not self._ensure_runtime_readiness():
             self._pause()
             return
@@ -2516,10 +2159,6 @@ class ApplicationController:
         return left
 
     def trigger_streaming(self) -> None:
-        if not self._star_gate(quiet=True):
-            self.terminal.failure("star", "Star/follow check failed, Streaming stopped.")
-            self._pause()
-            return
         if not self._ensure_runtime_readiness():
             self._pause()
             return
@@ -2572,25 +2211,13 @@ class ApplicationController:
         if time_params:
             T.separator()
             T.log(f"{T.COLOR_PRIMARY}Game Time{T.COLOR_RESET}")
-            if not self._star_gate(quiet=True):
-                T.failure("star", "Star/follow check failed before Game Time, stopping.")
-                self._pause()
-                return
             self._run_claim(*time_params)
         T.separator()
         T.log(f"{T.COLOR_PRIMARY}Game Variety{T.COLOR_RESET}")
-        if not self._star_gate(quiet=True):
-            T.failure("star", "Star/follow check failed before Game Variety, stopping.")
-            self._pause()
-            return
         self._run_claim(*variety_params)
         if stream_hours > 0:
             T.separator()
             T.log(f"{T.COLOR_PRIMARY}Streaming{T.COLOR_RESET}")
-            if not self._star_gate(quiet=True):
-                T.failure("star", "Star/follow check failed before Streaming, stopping.")
-                self._pause()
-                return
             self.run_gateway_live_streamer(stream_hours)
         else:
             self._pause()
@@ -3024,7 +2651,7 @@ class ApplicationController:
             T.log(f"Total Stream Hours: {T.COLOR_PRIMARY}{stream_hours:,.1f}h{T.COLOR_TEXT} ({stream_sessions} sessions)")
             print()
 
-            choice = arrow_menu("Select what badge to level", options)
+            choice = arrow_menu("Select what badge to level", options, reserved=4)  # 3 stat lines + blank
             print()
             if choice is None or choice == 9:
                 break

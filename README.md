@@ -300,7 +300,7 @@ Keep the process running while you use the commands. For `/badge show`, choose t
 
 - Python 3.9 or newer
 - Windows or Linux (the fingerprint option is Windows only)
-- On Linux: `curl` or `wget`, and Python with `venv` (on Debian and Ubuntu: `python3-venv`). `wl-copy`, `xclip` or `xsel` (on KDE Plasma the built-in Klipper also works) are optional, for copying the token snippet and the GitHub login code and for pasting with Ctrl+V in the token prompts. `secret-tool` is recommended so tokens go to the desktop keyring instead of a plaintext file (Debian and Ubuntu: `libsecret-tools`, Arch and Fedora: `libsecret`).
+- On Linux: `curl` or `wget`, and Python with `venv` (on Debian and Ubuntu: `python3-venv`). `wl-copy`, `xclip` or `xsel` (on KDE Plasma the built-in Klipper also works) are optional, for copying the token snippet and for pasting with Ctrl+V in the token prompts. `secret-tool` is recommended so tokens go to the desktop keyring instead of a plaintext file (Debian and Ubuntu: `libsecret-tools`, Arch and Fedora: `libsecret`).
 - `websockets` and `davey` for the Watcher (voice and stream connection with DAVE encryption). The installers and Discord Badge Kit install them for you if missing.
 - `truststore` (Python 3.10 or newer, optional): certificates are checked through the system like in a browser. The installers add it.
 - For Streaming: Node.js 22.18 or newer with `npm`, and a release build of `ffmpeg` on PATH (development builds with a version like `N-129150` break the stream). Discord Badge Kit offers to install Node.js and ffmpeg if they are missing, and installs the two npm packages from `streamer/package.json` into `streamer/` on first use.
@@ -348,8 +348,6 @@ BADGEMAXXER_TAG=YOUR_RELEASE_TAG sh install.sh
 
 ## Usage
 
-BadgeKit uses a GitHub OAuth app with device flow enabled. Name the app **BadgeKit** and upload its logo in GitHub's OAuth app settings. Copy `.env.example` to `.env` next to `badgekit.py` and set `BADGEKIT_GITHUB_CLIENT_ID` to the app's public **Client ID**. A value set in the shell takes precedence over `.env`.
-
 From the repository folder, install the Python dependencies and start BadgeKit. Activate your virtual environment first if you use one.
 
 On Windows PowerShell, run the following commands.
@@ -369,7 +367,7 @@ python3 ./badgekit.py
 On Linux, run it with the Python from the installer's virtual environment:
 
 ```sh
-BADGEKIT_GITHUB_CLIENT_ID=YOUR_CLIENT_ID ~/BadgeMaxxer/.venv/bin/python ~/BadgeMaxxer/badgekit.py
+~/BadgeMaxxer/.venv/bin/python ~/BadgeMaxxer/badgekit.py
 ```
 
 On first run it asks for your account token and a cookie (pasted, or fetched automatically), then saves them to `session.json` next to the script. Use **Refresh Credentials & Cookie** in the menu to update them later.
@@ -410,7 +408,6 @@ For stream time to count:
 | `requirements.txt` | Python packages: `websockets`, `davey`, `truststore` |
 | `session.json` | Token, cookie, fingerprint and totals (created on first run) |
 | `watcher/watcher_session.json` | Alt account token for the Watcher (created on first Watcher run) |
-| `watcher/watcher_support.json` | Remembers that the Watcher's account already joined the help server |
 | `streamer/streamertoken2.json` | Account token for the streamer, only when you start `streamer.js` yourself (Streaming in Discord Badge Kit passes its own token) |
 | `streamer/streamer_stats.json` | Hours and sessions streamed, read by the Streaming menu |
 | `data/games.json` | Cached games catalog from `cdn.discordapp.com/detectables/games.json`. Delete it to refresh. |
@@ -418,11 +415,10 @@ For stream time to count:
 ## Notes
 
 - Badge progress usually syncs within 24 to 48 hours.
-- `session.json` and `watcher/watcher_session.json` keep the Discord tokens, cookie, analytics token, GitHub token and fingerprint encrypted with Windows DPAPI (tied to your Windows user) or in the Linux desktop keyring (needs `secret-tool` from libsecret). On Windows the files are also locked to your user with an ACL. Without `secret-tool` on Linux they fall back to plaintext with mode 0600 and a warning. Old plaintext files are migrated on the next start. This does not stop a program already running as you from asking for the secrets. Never share or commit these files.
-- The GitHub login is only used to check your star and follow, and requests no scopes (public read only). To revoke it, remove the app under GitHub Settings > Applications.
-- `watcher/watcher_session.json`, `watcher/watcher_debug.log` and `watcher/watcher_support.json` are git-ignored. Do not commit them.
+- `session.json` and `watcher/watcher_session.json` keep the Discord tokens, cookie, analytics token and fingerprint encrypted with Windows DPAPI (tied to your Windows user) or in the Linux desktop keyring (needs `secret-tool` from libsecret). On Windows the files are also locked to your user with an ACL. Without `secret-tool` on Linux they fall back to plaintext with mode 0600 and a warning. Old plaintext files are migrated on the next start. This does not stop a program already running as you from asking for the secrets. Never share or commit these files.
+- `watcher/watcher_session.json`, and `watcher/watcher_debug.log` are git-ignored. Do not commit them.
 - `streamer/streamertoken2.json` holds the streamer's token in plaintext (mode 0600 on Linux). Streaming from Discord Badge Kit does not create it: Discord Badge Kit leaves its token in `streamer/streamertoken_handoff.json`, which `streamer.js` reads and deletes on start (Discord Badge Kit removes it after two minutes, or when it exits, if the streamer never started). Both are git-ignored, never share or commit them.
-- After the first login, Discord Badge Kit and the Watcher each join the [BadgeKit help server](https://discord.gg/rcK9zSR27Z) once per account (a captcha may open in the browser). Both fetch current Discord client properties from `cordapi.dolfi.es`.
+- Discord Badge Kit and the Watcher fetch current Discord client properties from `cordapi.dolfi.es`.
 - `CERTIFICATE_VERIFY_FAILED` on Windows: open https://github.com once in your browser so Windows downloads the missing root certificate, run the installer again to get `truststore`, or turn off HTTPS scanning in your antivirus.
 - If the stream keeps restarting or the streamer stops with "the stream ended within a minute 5 times in a row", check the `[ffmpeg]` lines and run `ffmpeg -version`: a development build (version `N-...`) is the usual cause, install a release build.
 - The Watcher needs all three files in `watcher/`. `streamer/streamer.js` and `streamer/package.json` must also be in the release. A release must contain every installed file in `SHA256SUMS`, or the installers stop with "no checksum listed".
