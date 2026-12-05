@@ -18,3 +18,4 @@ __pycache__/
 *.pyc
 .venv/
 venv/
+streamer/streamer_debug.log

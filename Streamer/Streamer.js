@@ -44,6 +44,20 @@ const CONFIG = {
   grantConsent: false,
 };
 
+// copy everything printed to streamer_debug.log (new file per run) so a run can be checked afterwards
+{
+  const logFile = path.join(__dirname, "streamer_debug.log");
+  try { fs.writeFileSync(logFile, `--- streamer run ${new Date().toISOString()} ---\n`); } catch {}
+  const redact = s => s.replace(/[\w-]{24,}\.[\w-]{6}\.[\w-]{27,}/g, "<token>");
+  for (const k of ["log", "error"]) {
+    const orig = console[k].bind(console);
+    console[k] = (...a) => {
+      orig(...a);
+      try { fs.appendFileSync(logFile, redact(require("util").format(...a)) + "\n"); } catch {}
+    };
+  }
+}
+
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const uuid = () => crypto.randomUUID();
 const causeOf = e => String((e && e.cause && (e.cause.code || e.cause.message)) || (e && e.message) || e);
