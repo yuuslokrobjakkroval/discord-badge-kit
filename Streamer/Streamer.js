@@ -419,6 +419,11 @@ async function previewLoop(token, ident, streamKey, videoFile, alive) {
 
 function countViewers(client, channel, streamViewerIds) {
   const ids = new Set(streamViewerIds);
+  // read voice states directly: channel.members drops anyone whose member object is not cached,
+  // which on user accounts is most people, so an alt in the channel would count as 0
+  try {
+    for (const vs of channel.guild.voiceStates.cache.values()) if (vs.channelId === channel.id) ids.add(vs.id);
+  } catch {}
   try { for (const m of channel.members.values()) ids.add(m.id); } catch {}
   ids.delete(client.user.id);
   return ids.size;
@@ -907,12 +912,19 @@ async function main() {
   client.on("raw", p => {
     if (!p || !p.t) return;
     const d = p.d || {};
+    if (p.t === "VOICE_STATE_UPDATE" && d.user_id !== client.user.id && d.guild_id === guild.id) {
+      const who = (d.member && d.member.user && d.member.user.username) || d.user_id;
+      if (d.channel_id === channel.id) log("voice", `${who} is in this channel${d.self_stream ? " (also streaming)" : ""}`);
+      else log("voice", `${who} moved to ${d.channel_id ? "another channel " + d.channel_id : "no channel"} (this one is ${channel.id})`);
+    }
     if (p.t === "VOICE_SERVER_UPDATE") state.voiceHost = hostOf(d.endpoint);
     else if (p.t === "STREAM_SERVER_UPDATE" && mine(d.stream_key)) state.streamHost = hostOf(d.endpoint);
     else if ((p.t === "STREAM_CREATE" || p.t === "STREAM_UPDATE") && mine(d.stream_key)) {
       state.streamKey = d.stream_key;
       if (d.region) state.streamRegion = String(d.region);
-      state.viewerIds = new Set((d.viewer_ids || []).map(String));
+      const nextIds = new Set((d.viewer_ids || []).map(String));
+      if (nextIds.size !== state.viewerIds.size) log("stream", `discord reports ${nextIds.size} watching (viewer_ids: ${[...nextIds].join(", ") || "none"})`);
+      state.viewerIds = nextIds;
       if (CONFIG.op22 && (p.t === "STREAM_CREATE" || d.paused === true) && Date.now() - state.lastUnpause > 2000) {
         state.lastUnpause = Date.now();
         sendGw({ op: 22, d: { stream_key: d.stream_key, paused: false } });
@@ -935,7 +947,7 @@ async function main() {
     }
     if (CONFIG.debug) {
       if (p.t === "VOICE_SERVER_UPDATE") console.log("[raw]", p.t, hostOf(d.endpoint));
-      else if (p.t === "VOICE_STATE_UPDATE" && d.user_id === client.user.id) console.log("[raw]", p.t, "channel", d.channel_id);
+      else if (p.t === "VOICE_STATE_UPDATE" && d.user_id === client.user.id) console.log("[raw]", p.t, "channel", d.channel_id, "self_stream", !!d.self_stream, "self_deaf", !!d.self_deaf);
       if (/^STREAM_/.test(p.t)) console.log("[stream]", p.t, d.stream_key || "", d.endpoint ? hostOf(d.endpoint) : "");
     }
   });
